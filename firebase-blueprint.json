@@ -1,0 +1,202 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "A user of the platform (customer, restaurant owner, or admin)",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "full_name": { "type": "string" },
+        "phone": { "type": "string" },
+        "role": { "type": "string", "enum": ["customer", "restaurant_owner", "admin"] },
+        "is_active": { "type": "boolean" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "is_active", "created_at"]
+    },
+    "Address": {
+      "title": "Address",
+      "description": "A customer's delivery address",
+      "type": "object",
+      "properties": {
+        "customer_id": { "type": "string" },
+        "full_name": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "wilaya": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "is_default": { "type": "boolean" }
+      },
+      "required": ["customer_id", "full_name", "phone", "address", "wilaya", "is_default"]
+    },
+    "Restaurant": {
+      "title": "Restaurant",
+      "description": "A restaurant on the platform",
+      "type": "object",
+      "properties": {
+        "owner_id": { "type": "string" },
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "banner_url": { "type": "string" },
+        "logo_url": { "type": "string" },
+        "whatsapp_number": { "type": "string" },
+        "cuisine_type": { "type": "string" },
+        "rating": { "type": "number" },
+        "delivery_time": { "type": "string" },
+        "delivery_fee": { "type": "number" },
+        "min_order": { "type": "number" },
+        "is_active": { "type": "boolean" }
+      },
+      "required": ["owner_id", "name", "slug", "whatsapp_number", "is_active"]
+    },
+    "MenuCategory": {
+      "title": "Menu Category",
+      "description": "A category of menu items for a restaurant",
+      "type": "object",
+      "properties": {
+        "restaurant_id": { "type": "string" },
+        "name": { "type": "string" },
+        "display_order": { "type": "number" }
+      },
+      "required": ["restaurant_id", "name", "display_order"]
+    },
+    "MenuItem": {
+      "title": "Menu Item",
+      "description": "An item on a restaurant's menu",
+      "type": "object",
+      "properties": {
+        "restaurant_id": { "type": "string" },
+        "category_id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "image_url": { "type": "string" },
+        "is_available": { "type": "boolean" },
+        "preparation_time": { "type": "number" }
+      },
+      "required": ["restaurant_id", "category_id", "name", "price", "is_available"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A customer's order",
+      "type": "object",
+      "properties": {
+        "order_code": { "type": "string" },
+        "customer_id": { "type": "string" },
+        "restaurant_id": { "type": "string" },
+        "address_id": { "type": "string" },
+        "items": { "type": "string", "description": "JSON stringified items" },
+        "subtotal": { "type": "number" },
+        "discount_applied": { "type": "number" },
+        "delivery_fee": { "type": "number" },
+        "total": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "preparing", "ready", "delivered", "cancelled"] },
+        "payment_method": { "type": "string", "enum": ["cod", "baridimob"] },
+        "payment_status": { "type": "string", "enum": ["pending", "paid", "failed"] },
+        "delivery_latitude": { "type": "number" },
+        "delivery_longitude": { "type": "number" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["order_code", "customer_id", "restaurant_id", "address_id", "items", "total", "status", "payment_method", "payment_status", "created_at", "updated_at"]
+    },
+    "PaymentReceipt": {
+      "title": "Payment Receipt",
+      "description": "A receipt for a Baridimob payment",
+      "type": "object",
+      "properties": {
+        "order_id": { "type": "string" },
+        "receipt_url": { "type": "string" },
+        "uploaded_at": { "type": "string", "format": "date-time" },
+        "verified_by": { "type": "string" },
+        "verified_at": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["pending", "verified", "rejected"] }
+      },
+      "required": ["order_id", "receipt_url", "uploaded_at", "status"]
+    },
+    "BlogPost": {
+      "title": "Blog Post",
+      "description": "A blog post for SEO",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "slug": { "type": "string" },
+        "content": { "type": "string" },
+        "seo_description": { "type": "string" },
+        "featured_image": { "type": "string" },
+        "published_at": { "type": "string", "format": "date-time" },
+        "is_published": { "type": "boolean" }
+      },
+      "required": ["title", "slug", "content", "is_published"]
+    },
+    "HeroSlide": {
+      "title": "Hero Slide",
+      "description": "A slide for the homepage hero section",
+      "type": "object",
+      "properties": {
+        "media_url": { "type": "string" },
+        "media_type": { "type": "string", "enum": ["image", "video"] },
+        "text_ar": { "type": "string" },
+        "text_fr": { "type": "string" },
+        "text_en": { "type": "string" },
+        "display_order": { "type": "number" },
+        "is_active": { "type": "boolean" }
+      },
+      "required": ["media_url", "media_type", "display_order", "is_active"]
+    },
+    "BlockedPhone": {
+      "title": "Blocked Phone",
+      "description": "A blocked phone number",
+      "type": "object",
+      "properties": {
+        "phone": { "type": "string" },
+        "reason": { "type": "string" },
+        "blocked_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["phone", "blocked_at"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profiles"
+    },
+    "/users/{userId}/addresses/{addressId}": {
+      "schema": { "$ref": "#/entities/Address" },
+      "description": "Customer delivery addresses"
+    },
+    "/restaurants/{restaurantId}": {
+      "schema": { "$ref": "#/entities/Restaurant" },
+      "description": "Restaurants"
+    },
+    "/restaurants/{restaurantId}/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/MenuCategory" },
+      "description": "Menu categories for a restaurant"
+    },
+    "/restaurants/{restaurantId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Menu items for a restaurant"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders"
+    },
+    "/orders/{orderId}/receipts/{receiptId}": {
+      "schema": { "$ref": "#/entities/PaymentReceipt" },
+      "description": "Payment receipts for an order"
+    },
+    "/blog_posts/{postId}": {
+      "schema": { "$ref": "#/entities/BlogPost" },
+      "description": "Blog posts"
+    },
+    "/hero_slides/{slideId}": {
+      "schema": { "$ref": "#/entities/HeroSlide" },
+      "description": "Hero slides"
+    },
+    "/blocked_phones/{phoneId}": {
+      "schema": { "$ref": "#/entities/BlockedPhone" },
+      "description": "Blocked phone numbers"
+    }
+  }
+}

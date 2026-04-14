@@ -1,0 +1,155 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+        (request.auth.token.email == "chtech59@gmail.com" && request.auth.token.email_verified == true)
+      );
+    }
+    
+    function isRestaurantOwner(restaurantId) {
+      return isAuthenticated() && (
+        get(/databases/$(database)/documents/restaurants/$(restaurantId)).data.owner_id == request.auth.uid
+      );
+    }
+    
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+    
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+    
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    function isValidUser(data) {
+      return data.email is string && data.email.size() > 0 && data.email.size() < 100 &&
+             data.role in ['customer', 'restaurant_owner', 'admin'] &&
+             data.is_active is bool &&
+             data.created_at is string;
+    }
+    
+    function isValidAddress(data) {
+      return data.customer_id is string &&
+             data.full_name is string && data.full_name.size() > 0 && data.full_name.size() < 100 &&
+             data.phone is string && data.phone.size() > 0 && data.phone.size() < 20 &&
+             data.address is string && data.address.size() > 0 && data.address.size() < 500 &&
+             data.wilaya is string && data.wilaya.size() > 0 && data.wilaya.size() < 100 &&
+             data.is_default is bool;
+    }
+    
+    function isValidRestaurant(data) {
+      return data.owner_id is string &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.slug is string && data.slug.size() > 0 && data.slug.size() < 100 &&
+             data.whatsapp_number is string && data.whatsapp_number.size() > 0 && data.whatsapp_number.size() < 20 &&
+             data.is_active is bool;
+    }
+    
+    function isValidOrder(data) {
+      return data.order_code is string && data.order_code.size() > 0 && data.order_code.size() < 50 &&
+             data.customer_id is string &&
+             data.restaurant_id is string &&
+             data.address_id is string &&
+             data.items is string && data.items.size() < 10000 &&
+             data.total is number && data.total >= 0 &&
+             data.status in ['pending', 'confirmed', 'preparing', 'ready', 'delivered', 'cancelled'] &&
+             data.payment_method in ['cod', 'baridimob'] &&
+             data.payment_status in ['pending', 'paid', 'failed'] &&
+             data.created_at is string &&
+             data.updated_at is string;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+    
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && isOwner(userId) && isValidUser(request.resource.data) && (request.resource.data.role == 'customer' || isAdmin());
+      allow update: if isAuthenticated() && isOwner(userId) && isValidUser(request.resource.data) && (request.resource.data.role == resource.data.role || isAdmin());
+      allow delete: if isAdmin();
+      
+      match /addresses/{addressId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidAddress(request.resource.data) && request.resource.data.customer_id == userId;
+        allow update: if isOwner(userId) && isValidAddress(request.resource.data) && request.resource.data.customer_id == userId;
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+    }
+    
+    match /restaurants/{restaurantId} {
+      allow read: if true; // Publicly readable
+      allow create: if isAdmin() && isValidRestaurant(request.resource.data);
+      allow update: if (isAdmin() || isRestaurantOwner(restaurantId)) && isValidRestaurant(request.resource.data);
+      allow delete: if isAdmin();
+      
+      match /categories/{categoryId} {
+        allow read: if true;
+        allow create, update, delete: if isAdmin() || isRestaurantOwner(restaurantId);
+      }
+      
+      match /items/{itemId} {
+        allow read: if true;
+        allow create, update, delete: if isAdmin() || isRestaurantOwner(restaurantId);
+      }
+    }
+    
+    match /orders/{orderId} {
+      allow read: if isAuthenticated() && (
+        resource.data.customer_id == request.auth.uid || 
+        isRestaurantOwner(resource.data.restaurant_id) || 
+        isAdmin()
+      );
+      allow create: if isAuthenticated() && 
+                    request.resource.data.customer_id == request.auth.uid && 
+                    isValidOrder(request.resource.data);
+      allow update: if isAuthenticated() && isValidOrder(request.resource.data) && (
+        isAdmin() ||
+        (isRestaurantOwner(resource.data.restaurant_id) && request.resource.data.customer_id == resource.data.customer_id) ||
+        (resource.data.customer_id == request.auth.uid && request.resource.data.customer_id == resource.data.customer_id)
+      );
+      allow delete: if isAdmin();
+      
+      match /receipts/{receiptId} {
+        allow read: if isAuthenticated() && (
+          get(/databases/$(database)/documents/orders/$(orderId)).data.customer_id == request.auth.uid ||
+          isRestaurantOwner(get(/databases/$(database)/documents/orders/$(orderId)).data.restaurant_id) ||
+          isAdmin()
+        );
+        allow create: if isAuthenticated() && 
+                      get(/databases/$(database)/documents/orders/$(orderId)).data.customer_id == request.auth.uid;
+        allow update: if isAdmin() || isRestaurantOwner(get(/databases/$(database)/documents/orders/$(orderId)).data.restaurant_id);
+        allow delete: if isAdmin();
+      }
+    }
+    
+    match /blog_posts/{postId} {
+      allow read: if resource.data.is_published == true || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+    
+    match /hero_slides/{slideId} {
+      allow read: if resource.data.is_active == true || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+    
+    match /blocked_phones/{phoneId} {
+      allow read, create, update, delete: if isAdmin();
+    }
+  }
+}
